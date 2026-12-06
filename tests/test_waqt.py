@@ -1,0 +1,218 @@
+"""Tests for the Egyptian relative time, in both directions."""
+
+import datetime as dt
+import os
+import subprocess
+import sys
+
+import pytest
+
+import shamy_waqt
+from shamy_waqt import (
+    MONTHS,
+    WEEKDAYS,
+    humanize,
+    humanize_between,
+    month_name,
+    parse_relative,
+    plural,
+    weekday_name,
+)
+
+ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+NOW = dt.datetime(2026, 12, 6, 18, 0)
+
+
+def _run(*args, **kwargs):
+    """Run the CLI as UTF-8 in both directions, whatever the platform default is."""
+    kwargs.pop("text", None)
+    return subprocess.run(*args, env=ENV, encoding="utf-8", errors="replace", **kwargs)
+
+
+# --- the forms -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "count, expected",
+    [
+        (1, "يوم"),
+        (2, "يومين"),
+        (3, "أيام"),
+        (10, "أيام"),
+        (11, "يوم"),
+        (100, "يوم"),
+    ],
+)
+def test_a_day_has_a_singular_a_dual_a_plural_and_a_singular_again(count, expected):
+    assert plural(count, 3) == expected
+
+
+def test_the_hour_and_the_minute_have_their_own_forms():
+    assert plural(1, 4) == "ساعة"
+    assert plural(2, 4) == "ساعتين"
+    assert plural(4, 4) == "ساعات"
+    assert plural(2, 5) == "دقيقتين"
+    assert plural(5, 5) == "دقايق"
+
+
+def test_a_fraction_takes_the_singular():
+    assert plural(0.5, 4) == "ساعة"
+
+
+# --- saying it -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "delta, past, future",
+    [
+        (dt.timedelta(seconds=10), "دلوقتي", "دلوقتي"),
+        (dt.timedelta(minutes=1), "من دقيقة", "بعد دقيقة"),
+        (dt.timedelta(minutes=5), "من 5 دقايق", "بعد 5 دقايق"),
+        (dt.timedelta(hours=1), "من ساعة", "بعد ساعة"),
+        (dt.timedelta(hours=3), "من 3 ساعات", "بعد 3 ساعات"),
+        (dt.timedelta(days=1), "امبارح", "بكرا"),
+        (dt.timedelta(days=2), "من يومين", "بعد يومين"),
+        (dt.timedelta(days=3), "من 3 أيام", "بعد 3 أيام"),
+        (dt.timedelta(days=30), "من شهر", "بعد شهر"),
+        (dt.timedelta(days=400), "من سنة", "بعد سنة"),
+    ],
+)
+def test_a_span_is_said_the_way_a_person_says_it(delta, past, future):
+    assert humanize(delta) == past
+    assert humanize(delta, future=True) == future
+
+
+def test_the_sign_of_the_delta_does_not_matter():
+    assert humanize(dt.timedelta(hours=-2)) == humanize(dt.timedelta(hours=2))
+
+
+def test_humanize_rejects_a_number():
+    with pytest.raises(TypeError):
+        humanize(3600)
+
+
+def test_humanize_between_picks_the_direction():
+    moment = NOW + dt.timedelta(days=3)
+    assert humanize_between(moment, NOW) == "بعد 3 أيام"
+    assert humanize_between(NOW - dt.timedelta(days=3), NOW) == "من 3 أيام"
+
+
+# --- reading it back -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("بعد 3 أيام", NOW + dt.timedelta(days=3)),
+        ("من ساعتين", NOW - dt.timedelta(hours=2)),
+        ("قبل ٥ دقايق", NOW - dt.timedelta(minutes=5)),
+        ("بعد نص ساعة", NOW + dt.timedelta(minutes=30)),
+        ("من يوم", NOW - dt.timedelta(days=1)),
+        ("بكرة", NOW + dt.timedelta(days=1)),
+        ("امبارح", NOW - dt.timedelta(days=1)),
+        ("دلوقتي", NOW),
+    ],
+)
+def test_a_relative_time_is_read_back(text, expected):
+    assert parse_relative(text, NOW) == expected
+
+
+def test_saying_it_and_reading_it_agree_where_the_span_is_exact():
+    for days in (1, 2, 3, 30):
+        said = humanize(dt.timedelta(days=days), future=True)
+        assert parse_relative(said, NOW) == NOW + dt.timedelta(days=days)
+
+
+def test_a_rounded_span_reads_back_rounded():
+    # 10 days is said as a week, so it comes back as a week. That is the price of a human
+    # phrase, and it is why humanize() is for display and never for storage.
+    said = humanize(dt.timedelta(days=10), future=True)
+    assert said == "بعد أسبوع"
+    assert parse_relative(said, NOW) == NOW + dt.timedelta(days=7)
+
+
+@pytest.mark.parametrize("text", ["hello", "", "بعد", "أيام"])
+def test_text_without_a_relative_time_is_refused(text):
+    with pytest.raises(ValueError):
+        parse_relative(text, NOW)
+
+
+def test_two_directions_at_once_is_refused():
+    with pytest.raises(ValueError):
+        parse_relative("من بعد 3 أيام", NOW)
+
+
+def test_parsing_rejects_a_non_string():
+    with pytest.raises(TypeError):
+        parse_relative(3, NOW)
+
+
+# --- the calendar ----------------------------------------------------------
+
+
+def test_there_are_twelve_egyptian_months():
+    assert len(MONTHS) == 12
+    assert month_name(1) == "يناير"
+    assert month_name(12) == "ديسمبر"
+
+
+@pytest.mark.parametrize("month", [0, 13, -1])
+def test_a_month_outside_the_year_is_refused(month):
+    with pytest.raises(ValueError):
+        month_name(month)
+
+
+def test_the_week_starts_on_saturday():
+    assert len(WEEKDAYS) == 7
+    assert WEEKDAYS[0] == "السبت"
+    assert weekday_name(dt.date(2026, 12, 5)) == "السبت"
+    assert weekday_name(dt.date(2026, 12, 6)) == "الحد"
+
+
+# --- the package -----------------------------------------------------------
+
+
+def test_the_docstring_examples_run():
+    import doctest
+
+    failures = doctest.testmod(shamy_waqt)
+    assert failures.failed == 0
+
+
+def test_the_version_is_declared():
+    assert shamy_waqt.__version__ == "0.1.0"
+
+
+# --- command line ----------------------------------------------------------
+
+
+def test_the_cli_says_a_future_span():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--humanize", "3d"], capture_output=True, check=True)
+    assert out.stdout.strip() == "بعد 3 أيام"
+
+
+def test_the_cli_says_a_past_span():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--ago", "2h"], capture_output=True, check=True)
+    assert out.stdout.strip() == "من ساعتين"
+
+
+def test_the_cli_parses_a_relative_time():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--parse", "بعد 3 أيام"], capture_output=True, check=True)
+    assert dt.datetime.fromisoformat(out.stdout.strip())
+
+
+def test_the_cli_names_a_month():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--month", "1"], capture_output=True, check=True)
+    assert out.stdout.strip() == "يناير"
+
+
+def test_the_cli_names_a_weekday():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--weekday", "2026-12-05"], capture_output=True, check=True)
+    assert out.stdout.strip() == "السبت"
+
+
+def test_the_cli_reports_a_bad_span_without_a_traceback():
+    out = _run([sys.executable, "-m", "shamy_waqt", "--humanize", "soon"], capture_output=True)
+    assert out.returncode == 1
+    assert "error:" in out.stderr
+    assert "Traceback" not in out.stderr

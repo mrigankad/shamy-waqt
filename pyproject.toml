@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shamy-waqt"
+version = "0.1.0"
+description = "Relative time in Egyptian Arabic, both directions: humanize a span and parse it back, with the dual, the plural and the right month names. Pure Python."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Omar Elshamy" }]
+requires-python = ">=3.8"
+keywords = ["arabic", "relative-time", "humanize", "egyptian", "datetime", "i18n", "text"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Natural Language :: Arabic",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[project.urls]
+Homepage = "https://github.com/omarelshamy25x/shamy-waqt"
+Source = "https://github.com/omarelshamy25x/shamy-waqt"
+Issues = "https://github.com/omarelshamy25x/shamy-waqt/issues"
+
+[project.scripts]
+shamy-waqt = "shamy_waqt.__main__:main"
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["shamy_waqt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
