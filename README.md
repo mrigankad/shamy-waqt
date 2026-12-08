@@ -1,6 +1,13 @@
 # shamy-waqt
 
+[![PyPI version](https://img.shields.io/pypi/v/shamy-waqt.svg)](https://pypi.org/project/shamy-waqt/)
+[![Python versions](https://img.shields.io/pypi/pyversions/shamy-waqt.svg)](https://pypi.org/project/shamy-waqt/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![tests](https://github.com/omarelshamy25x/shamy-waqt/actions/workflows/tests.yml/badge.svg)](https://github.com/omarelshamy25x/shamy-waqt/actions/workflows/tests.yml)
+
 Relative time in Egyptian Arabic, both directions.
+
+الوقت النسبي بالعربية المصرية، في الاتجاهين.
 
 Saying "بعد 3 أيام" and reading it back are the same vocabulary used two ways, so they live
 together here. The forms are the ones people use in Cairo: a dual (`يومين`), a plural for three
