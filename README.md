@@ -30,6 +30,8 @@ pip install shamy-waqt
 
 Or clone it and `pip install -e .` if you want to work on it.
 
+The other libraries in this family: shamy-arabic-nlp (normalization and Arabizi), shamy-huruf (spelling folding), shamy-tashkeel (vowel marks), shamy-tashih (typo repair), shamy-tarqim (punctuation), shamy-taqsim (clitics), shamy-arqam (digits and numbers), shamy-hijri (Umm al-Qura dates), shamy-waqt (relative time), shamy-jadwal (tables).
+
 ## What it does
 
 `humanize(delta, future=False)` says how far a `timedelta` is. Under a minute it says `دلوقتي`
